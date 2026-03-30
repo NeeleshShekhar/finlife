@@ -1,0 +1,38 @@
+-- AlterTable
+ALTER TABLE "FamilyMember" ADD COLUMN "isWorking" BOOLEAN;
+
+-- RedefineTables
+PRAGMA defer_foreign_keys=ON;
+PRAGMA foreign_keys=OFF;
+CREATE TABLE "new_UserProfile" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "dateOfBirth" DATETIME,
+    "city" TEXT,
+    "occupation" TEXT,
+    "occupationType" TEXT,
+    "monthlyIncome" REAL,
+    "sideIncome" REAL,
+    "maritalStatus" TEXT,
+    "monthlyRent" REAL,
+    "monthlyHouseholdObligations" REAL,
+    "familyNotes" TEXT,
+    "financialConfidence" INTEGER,
+    "investingKnowledge" TEXT,
+    "selfDeclaredRisk" TEXT,
+    "hasProcrastinationTendency" BOOLEAN NOT NULL DEFAULT false,
+    "fearOfLoss" BOOLEAN NOT NULL DEFAULT false,
+    "fearOfComplexity" BOOLEAN NOT NULL DEFAULT false,
+    "lackOfTime" BOOLEAN NOT NULL DEFAULT false,
+    "lackOfTrust" BOOLEAN NOT NULL DEFAULT false,
+    "topicKnowledge" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "UserProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+INSERT INTO "new_UserProfile" ("city", "createdAt", "dateOfBirth", "fearOfComplexity", "fearOfLoss", "financialConfidence", "hasProcrastinationTendency", "id", "investingKnowledge", "maritalStatus", "monthlyIncome", "occupation", "occupationType", "selfDeclaredRisk", "updatedAt", "userId") SELECT "city", "createdAt", "dateOfBirth", "fearOfComplexity", "fearOfLoss", "financialConfidence", "hasProcrastinationTendency", "id", "investingKnowledge", "maritalStatus", "monthlyIncome", "occupation", "occupationType", "selfDeclaredRisk", "updatedAt", "userId" FROM "UserProfile";
+DROP TABLE "UserProfile";
+ALTER TABLE "new_UserProfile" RENAME TO "UserProfile";
+CREATE UNIQUE INDEX "UserProfile_userId_key" ON "UserProfile"("userId");
+PRAGMA foreign_keys=ON;
+PRAGMA defer_foreign_keys=OFF;

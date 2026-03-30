@@ -1,0 +1,687 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// ENUMS
+// ════════════════════════════════════════════════════════════════════════════════
+
+enum OccupationType {
+  SALARIED
+  SELF_EMPLOYED
+  BUSINESS
+  FREELANCE
+  STUDENT
+  RETIRED
+  OTHER
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+}
+
+enum InvestingKnowledge {
+  NONE
+  BASIC
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum FamilyMemberType {
+  SPOUSE
+  CHILD
+  PARENT
+  SIBLING
+  OTHER
+}
+
+enum AssetType {
+  SAVINGS_ACCOUNT
+  FIXED_DEPOSIT
+  MUTUAL_FUND
+  STOCKS
+  REAL_ESTATE
+  PPF
+  EPF
+  NPS
+  GOLD
+  INSURANCE
+  OTHER
+}
+
+enum LiabilityType {
+  HOME_LOAN
+  CAR_LOAN
+  PERSONAL_LOAN
+  CREDIT_CARD
+  EDUCATION_LOAN
+  OTHER
+}
+
+enum GoalType {
+  EMERGENCY_FUND
+  HOME_PURCHASE
+  RETIREMENT
+  CHILD_EDUCATION
+  CHILD_MARRIAGE
+  TRAVEL
+  VEHICLE
+  WEALTH_CREATION
+  PARENT_CARE
+  PASSIVE_INCOME
+  DEBT_FREEDOM
+  TAX_SAVINGS
+  OTHER
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  CANCELLED
+}
+
+enum DocumentType {
+  BANK_STATEMENT
+  SALARY_SLIP
+  ITR
+  OTHER
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  PARSED
+  FAILED
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum TransactionCategory {
+  SALARY
+  FREELANCE_INCOME
+  INVESTMENT_RETURN
+  FOOD
+  TRANSPORT
+  RENT
+  EMI
+  INVESTMENT
+  INSURANCE
+  UTILITIES
+  SHOPPING
+  ENTERTAINMENT
+  HEALTH
+  EDUCATION
+  TRAVEL
+  TRANSFER
+  OTHER
+}
+
+enum RiskProfile {
+  CONSERVATIVE
+  MODERATE_CONSERVATIVE
+  MODERATE
+  MODERATE_AGGRESSIVE
+  AGGRESSIVE
+}
+
+enum SpendingTrend {
+  STABLE
+  INCREASING
+  DECREASING
+  VOLATILE
+}
+
+enum RecommendationCategory {
+  EMERGENCY_FUND
+  INSURANCE
+  DEBT_REDUCTION
+  FOUNDATIONAL_INVESTMENT
+  RETIREMENT
+  GOAL_INVESTMENT
+  TAX_PLANNING
+  BEHAVIORAL
+  REVIEW
+  OTHER
+}
+
+enum RecommendationStatus {
+  PENDING
+  VIEWED
+  ACTIONED
+  SNOOZED
+  DISMISSED
+}
+
+enum ActionType {
+  START_SIP
+  BUY_INSURANCE
+  PREPAY_LOAN
+  OPEN_FD
+  OPEN_RD
+  REBALANCE
+  CONSULT
+  REVIEW
+  OTHER
+}
+
+enum ActionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  SNOOZED
+}
+
+enum PlanPeriod {
+  IMMEDIATE
+  SHORT_TERM
+  MEDIUM_TERM
+  LONG_TERM
+}
+
+enum MonitoringEventType {
+  SCORE_CHANGE
+  GOAL_PROGRESS
+  ALERT
+  NUDGE
+  MILESTONE
+  BEHAVIORAL_DRIFT
+  MISSED_COMMITMENT
+  DOCUMENT_PARSED
+}
+
+enum MonitoringEventSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum RecurrenceFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// CORE IDENTITY
+// ════════════════════════════════════════════════════════════════════════════════
+
+model User {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  name                String?
+  passwordHash        String?
+  onboardingCompleted Boolean  @default(false)
+  onboardingStep      Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  profile             UserProfile?
+  familyMembers       FamilyMember[]
+  assets              Asset[]
+  liabilities         Liability[]
+  goals               Goal[]
+  documents           Document[]
+  transactions        Transaction[]
+  financialProfile    FinancialProfile?
+  recommendations     Recommendation[]
+  actions             Action[]
+  recurringCommitments RecurringCommitment[]
+  learningProgress    LearningProgress[]
+  companionMessages   CompanionMessage[]
+  lifeEvents          LifeEvent[]
+  monitoringEvents    MonitoringEvent[]
+  scoreSnapshots      HealthScoreSnapshot[]
+  gamificationState   GamificationState?
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// ONBOARDING: PERSONAL DETAILS & PSYCHOLOGY
+// ════════════════════════════════════════════════════════════════════════════════
+
+model UserProfile {
+  id                         String              @id @default(cuid())
+  userId                     String              @unique
+  user                       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  dateOfBirth                DateTime?
+  city                       String?
+  occupation                 String?
+  occupationType             OccupationType?
+  monthlyIncome              Float?
+  sideIncome                 Float?
+  maritalStatus              MaritalStatus?
+  monthlyRent                Float?
+  monthlyHouseholdObligations Float?
+  familyNotes                String?
+
+  financialConfidence        Int?                // 1–5
+  investingKnowledge         InvestingKnowledge?
+  selfDeclaredRisk           RiskProfile?
+  hasProcrastinationTendency Boolean             @default(false)
+  fearOfLoss                 Boolean             @default(false)
+  fearOfComplexity           Boolean             @default(false)
+  lackOfTime                 Boolean             @default(false)
+  lackOfTrust                Boolean             @default(false)
+  topicKnowledge             String?             // JSON: { sip, stocks, bonds, tax, insurance }
+
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// ONBOARDING: FAMILY CONTEXT
+// ════════════════════════════════════════════════════════════════════════════════
+
+model FamilyMember {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type              FamilyMemberType
+  name              String
+  age               Int?
+  isDependent       Boolean          @default(false)
+  isWorking         Boolean?
+  monthlyObligation Float?
+  notes             String?
+
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// FINANCIAL SETUP: ASSETS & LIABILITIES
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Asset {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type                AssetType
+  name                String
+  currentValue        Float
+  monthlyContribution Float?
+  institutionName     String?
+  notes               String?
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model Liability {
+  id                    String        @id @default(cuid())
+  userId                String
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type                  LiabilityType
+  name                  String
+  principalAmount       Float
+  outstandingAmount     Float
+  emiAmount             Float
+  interestRate          Float?
+  tenureMonthsRemaining Int?
+  institutionName       String?
+  notes                 String?
+
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// GOALS
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Goal {
+  id                      String      @id @default(cuid())
+  userId                  String
+  user                    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type                    GoalType
+  title                   String
+  description             String?
+  targetAmount            Float
+  currentAmount           Float       @default(0)
+  targetDate              DateTime?
+  priority                Int         @default(5)
+  status                  GoalStatus  @default(ACTIVE)
+  riskProfile             RiskProfile?
+
+  monthlyAllocationNeeded Float?
+  progressPercentage      Float       @default(0)
+
+  notes                   String?
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  recommendations         Recommendation[]
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// DOCUMENT INGESTION
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Document {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  filename       String
+  originalName   String
+  mimeType       String
+  fileSize       Int
+  type           DocumentType   @default(BANK_STATEMENT)
+  bankName       String?
+  statementMonth DateTime?
+
+  status         DocumentStatus @default(UPLOADED)
+  errorMessage   String?
+  parsedRowCount Int?
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  transactions   Transaction[]
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// TRANSACTIONS
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Transaction {
+  id                    String              @id @default(cuid())
+  userId                String
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  documentId            String?
+  document              Document?           @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  date                  DateTime
+  description           String
+  normalizedDescription String?
+  amount                Float
+  type                  TransactionType
+  category              TransactionCategory @default(OTHER)
+  isRecurring           Boolean             @default(false)
+  merchantName          String?
+  notes                 String?
+
+  createdAt             DateTime            @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// FINANCIAL PROFILE — Intelligence Layer Output
+// ════════════════════════════════════════════════════════════════════════════════
+
+model FinancialProfile {
+  id                     String        @id @default(cuid())
+  userId                 String        @unique
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Computed metrics
+  monthlyIncome          Float?
+  monthlyExpenses        Float?
+  monthlySurplus         Float?
+  savingsRate            Float?
+  debtToIncomeRatio      Float?
+  emergencyFundMonths    Float?
+  totalAssets            Float?
+  totalLiabilities       Float?
+  netWorth               Float?
+
+  // Health score (deterministic, 0–100)
+  healthScore            Int?
+  healthScoreBreakdown   String?       // JSON
+
+  // Risk profiling
+  inferredRiskProfile    RiskProfile?
+  riskScore              Int?
+  riskFactors            String?       // JSON
+
+  // Spending intelligence
+  topSpendingCategories  String?       // JSON
+  spendingTrend          SpendingTrend?
+  lifestyleInflationFlag Boolean       @default(false)
+  savingsConsistency     Float?        // 0–1
+  categoryTrends         String?       // JSON: per-category monthly trends
+
+  // AI-generated narratives
+  financialDnaSummary    String?
+  behaviorProfileSummary String?
+  knowledgeProfileSummary String?
+  blindSpots             String?       // JSON
+
+  lastComputedAt         DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// HEALTH SCORE HISTORY — for trend tracking
+// ════════════════════════════════════════════════════════════════════════════════
+
+model HealthScoreSnapshot {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  score       Int
+  breakdown   String?  // JSON
+  snapshotAt  DateTime @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// RECOMMENDATIONS
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Recommendation {
+  id            String                 @id @default(cuid())
+  userId        String
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  goalId        String?
+  goal          Goal?                  @relation(fields: [goalId], references: [id], onDelete: SetNull)
+
+  category      RecommendationCategory
+  priority      Int
+  planPeriod    PlanPeriod             @default(IMMEDIATE)
+  title         String
+  body          String
+  rationale     String?
+  amount        Float?
+  timeframe     String?
+  actionType    ActionType?
+  status        RecommendationStatus   @default(PENDING)
+  isActive      Boolean                @default(true)
+  sourceSignals String?                // JSON
+
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  actions       Action[]
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// ACTIONS — Enablement Layer
+// ════════════════════════════════════════════════════════════════════════════════
+
+model Action {
+  id               String         @id @default(cuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  recommendationId String
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+
+  title            String
+  description      String?
+  partnerName      String?
+  partnerType      String?
+  ctaLabel         String?
+  ctaUrl           String?
+  estimatedAmount  Float?
+  status           ActionStatus   @default(NOT_STARTED)
+  scheduledDate    DateTime?
+  completedAt      DateTime?
+  notes            String?
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// RECURRING COMMITMENTS — for missed-payment monitoring
+// ════════════════════════════════════════════════════════════════════════════════
+
+model RecurringCommitment {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title       String              // "SIP — Axis Bluechip"
+  amount      Float
+  frequency   RecurrenceFrequency @default(MONTHLY)
+  dayOfMonth  Int?                // 1–31 for monthly
+  isActive    Boolean             @default(true)
+  lastPaidAt  DateTime?
+  notes       String?
+
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// LEARNING
+// ════════════════════════════════════════════════════════════════════════════════
+
+model LearningModule {
+  id               String   @id @default(cuid())
+  title            String
+  slug             String   @unique
+  description      String?
+  content          String?  // markdown or structured content
+  category         String   // BUDGETING | INVESTING | INSURANCE | TAX | etc.
+  difficulty       String   @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED
+  estimatedMinutes Int      @default(5)
+  tags             String   @default("[]") // JSON array
+  isAiGenerated    Boolean  @default(false)
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  progress         LearningProgress[]
+}
+
+model LearningProgress {
+  id                 String          @id @default(cuid())
+  userId             String
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  moduleId           String
+  module             LearningModule  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  status             String          @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | COMPLETED
+  progressPercentage Int             @default(0)
+  startedAt          DateTime?
+  completedAt        DateTime?
+  isRecommended      Boolean         @default(false)
+
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@unique([userId, moduleId])
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// AI COMPANION — conversation history
+// ════════════════════════════════════════════════════════════════════════════════
+
+model CompanionMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  role      String   // "user" | "assistant"
+  content   String
+  metadata  String?  // JSON: context signals used for this response
+
+  createdAt DateTime @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// LIFE EVENTS — triggers plan recomputation
+// ════════════════════════════════════════════════════════════════════════════════
+
+model LifeEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type        String   // SALARY_CHANGE | MARRIAGE | NEW_CHILD | JOB_CHANGE | RELOCATION | etc.
+  title       String
+  description String?
+  eventDate   DateTime
+  impact      String?  // JSON: what changed (income, dependents, etc.)
+
+  createdAt   DateTime @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// MONITORING EVENTS
+// ════════════════════════════════════════════════════════════════════════════════
+
+model MonitoringEvent {
+  id               String                  @id @default(cuid())
+  userId           String
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type             MonitoringEventType
+  title            String
+  body             String
+  severity         MonitoringEventSeverity  @default(INFO)
+  isRead           Boolean                  @default(false)
+
+  linkedEntityType String?
+  linkedEntityId   String?
+
+  triggeredAt      DateTime                @default(now())
+  createdAt        DateTime                @default(now())
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+// GAMIFICATION
+// ════════════════════════════════════════════════════════════════════════════════
+
+model GamificationState {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  currentStreak         Int       @default(0)
+  longestStreak         Int       @default(0)
+  totalPoints           Int       @default(0)
+  confidenceScore       Int       @default(0)  // 0–100
+  badges                String    @default("[]")
+  activeMissions        String    @default("[]")
+  completedMissions     String    @default("[]")
+  emergencyFundProgress Float     @default(0)
+  familyProtectionScore Int       @default(0)
+  goalsOnTrack          Int       @default(0)
+  lastActivityAt        DateTime?
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
